@@ -1,0 +1,71 @@
+[
+  {
+    "version": 1,
+    "name": "lagoon",
+    "scene": "moonlake",
+    "seed": "blue-hour",
+    "colors": [
+      "#53dfd0",
+      "#8683ff",
+      "#ffd3a2"
+    ],
+    "brightness": 85,
+    "speed": 0.7,
+    "paused": false,
+    "ui": {
+      "background": "#060f1c",
+      "foreground": "#edfaff",
+      "accent": "#65ebdc",
+      "panel": "#143343",
+      "muted": "#98baca",
+      "added": "#98f2b2",
+      "removed": "#ff9cae"
+    }
+  },
+  {
+    "version": 1,
+    "name": "solstice",
+    "scene": "pine",
+    "seed": "equinox",
+    "colors": [
+      "#ffa16b",
+      "#e05977",
+      "#ffec9a"
+    ],
+    "brightness": 76,
+    "speed": 0.6,
+    "paused": false,
+    "ui": {
+      "background": "#160d1b",
+      "foreground": "#fff4df",
+      "accent": "#ffd38b",
+      "panel": "#392233",
+      "muted": "#cbabb5",
+      "added": "#bde6a1",
+      "removed": "#ff907a"
+    }
+  },
+  {
+    "version": 1,
+    "name": "ultraviolet",
+    "scene": "pinwheel",
+    "seed": "deep-field",
+    "colors": [
+      "#9c85ff",
+      "#598aff",
+      "#ff92de"
+    ],
+    "brightness": 82,
+    "speed": 1,
+    "paused": false,
+    "ui": {
+      "background": "#0e0a1f",
+      "foreground": "#f3efff",
+      "accent": "#d1a4ff",
+      "panel": "#292049",
+      "muted": "#b4a7ce",
+      "added": "#59f4d5",
+      "removed": "#ff81c7"
+    }
+  }
+]

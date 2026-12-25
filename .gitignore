@@ -1,0 +1,14 @@
+# Machine-specific launchers, assets and build output
+/Resume.command
+/ideas/
+/terminal/pty
+.DS_Store
+node_modules/
+*.tgz
+/dist/
+*.log
+.env
+.env.*
+__pycache__/
+# This CLI has no npm dependencies.
+/package-lock.json

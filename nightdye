@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+'use strict';
+if (Number.parseInt(process.versions.node, 10) < 20) {
+  console.error('Nightdye needs Node.js 20 or newer.');
+  process.exit(1);
+}
+require('./terminal/main.cjs');
