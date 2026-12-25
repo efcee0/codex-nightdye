@@ -15,7 +15,7 @@ archive = dist / (name + '-source.zip')
 # Explicit inclusions keep local launchers, reference images and compiled
 # binaries out of the archive, even when building outside a Git checkout.
 files = {entry['path'] for entry in package['files']}
-files.update(['.github/workflows/test.yml', '.github/Pinwheel.png', '.github/Studio.png', '.gitignore', 'scripts/bundle.py'])
+files.update(['.github/workflows/test.yml', '.github/Nightdye.gif', '.github/Pinwheel.png', '.github/Studio.png', '.gitignore', 'scripts/bundle.py'])
 for pattern in ['tests/*.cjs', 'tests/*.py']:
     files.update(str(p.relative_to(root)) for p in root.glob(pattern))
 

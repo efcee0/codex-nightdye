@@ -2,9 +2,14 @@
 
 Run Codex over animated terminal art. Nightdye starts with **Pinwheel Galaxy**. Pick a different background, adjust the UI colours or generate a landscape from a seed.
 
-![Pinwheel Galaxy, Nightdye’s default background, beside a sample Codex conversation and code diff](.github/Pinwheel.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/Pinwheel.png">
+  <img src=".github/Nightdye.gif" alt="A sample Codex chat over Pinwheel Galaxy. Nightdye’s theme picker previews Ember Pine and switches to Moonlake with the chat still in view.">
+</picture>
 
-Try this view with `nightdye preview --theme default --sample`. If you already have a saved background, press **Ctrl-G** then **3** in Codex to switch the current activity to Pinwheel Galaxy.
+Press **Ctrl-G** then **T** during a chat to preview themes. Use **↑ / ↓** to browse, **Enter** to apply or **Esc** to go back.
+
+The demo starts with Pinwheel Galaxy in the `ultraviolet` theme. Try it offline with `nightdye preview --theme ultraviolet --sample`.
 
 ## Install and run
 
