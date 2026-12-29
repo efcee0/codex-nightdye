@@ -31,7 +31,7 @@
   "scripts": {
     "bundle": "python3 scripts/bundle.py",
     "test": "node --test tests/render.cjs tests/themes.cjs tests/windows.cjs tests/powershell.cjs",
-    "test:windows": "node --test tests/conpty.cjs",
+    "test:windows": "node --test --test-force-exit tests/conpty.cjs",
     "test:pty": "python3 tests/integration.py --fixtures-only && python3 tests/autostart.py",
     "test:package": "node tests/package.cjs",
     "test:codex": "python3 tests/integration.py"

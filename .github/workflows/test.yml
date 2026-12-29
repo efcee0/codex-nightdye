@@ -24,7 +24,12 @@ jobs:
       - run: npm test
       - run: npm run test:pty
         if: runner.os != 'Windows'
+      - name: Install Codex CLI for an isolated Windows startup test
+        if: runner.os == 'Windows'
+        run: npm install --prefix "$env:RUNNER_TEMP/codex-smoke" --ignore-scripts --no-audit --no-fund @openai/codex@0.180.0
       - run: npm run test:windows
         if: runner.os == 'Windows'
+        env:
+          NIGHTDYE_TEST_CODEX_BIN: ${{ runner.temp }}/codex-smoke/node_modules/.bin
         timeout-minutes: 3
       - run: npm run test:package

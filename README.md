@@ -13,7 +13,28 @@ The demo starts with Pinwheel Galaxy in the `ultraviolet` theme. Try it offline 
 
 ## Install and run
 
-Use a truecolour terminal on macOS or Linux with Node.js 20 or newer. For live sessions, install [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) and make sure `codex` is on your PATH. The first live session builds a small helper using the Xcode Command Line Tools on macOS or a C compiler and libc headers on Linux.
+Use a truecolour terminal with Node.js 20 or newer. For live sessions, install [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) and make sure `codex` is on your PATH. You can try the preview, Studio and Generator without Codex.
+
+### Windows beta
+
+Open PowerShell in Windows Terminal on Windows 10 (1809 or later) or Windows 11. Use x64 or Arm64 Node.js. Nightdye uses a prebuilt Windows terminal binding, so you can run it without WSL or a C compiler.
+
+```powershell
+npm.cmd install --global --include=optional "github:efcee0/codex-nightdye#feature/windows-support"
+nightdye.cmd preview --sample
+```
+
+Press **Q** to leave the preview. Run `nightdye.cmd` to start a chat, or `nightdye.cmd -- resume --last` to resume one. Press **Ctrl-G** for controls. The same commands work in Command Prompt.
+
+**To start Nightdye when you type `codex`**, run `nightdye.cmd enable`. Open a fresh PowerShell tab of the version shown, then run `codex`. This adds a marked block to your PowerShell 7 console profile, falling back to Windows PowerShell 5.1 when `pwsh.exe` is unavailable. Run `nightdye.cmd disable` before uninstalling to remove it.
+
+- To skip Nightdye once, use `codex.cmd` for an npm installation or `codex.exe` for a standalone installation.
+- If your profile cannot run scripts, use `nightdye.cmd` directly. Nightdye leaves your execution policy unchanged.
+- If preview works but the terminal binding is missing, repeat the install with `--include=optional`. Live sessions need either `codex.exe` or the standard npm installation of `@openai/codex`.
+
+### macOS and Linux
+
+The first live session builds a small helper using the Xcode Command Line Tools on macOS or a C compiler and libc headers on Linux. For WSL, install Node.js and Codex inside your Linux distribution and follow these steps there.
 
 With Git access to this repository, run the following command to **install or update Nightdye**. Using `--prefix` keeps the installation in your home folder, avoiding `EACCES` errors under `/usr/local` without `sudo`.
 
@@ -44,7 +65,7 @@ nightdye enable
 
 ### Run Nightdye directly
 
-You can skip the zsh setup and start a themed session whenever you want.
+You can skip shell setup and start a themed session whenever you want. On Windows, use `nightdye.cmd` in place of `nightdye` in these examples.
 
 ```sh
 nightdye                         # Start Codex in the current directory
@@ -180,14 +201,16 @@ If you enabled automatic startup, run `nightdye disable` and open a new terminal
 npm uninstall --global --prefix "$HOME/.local" codex-nightdye
 ```
 
-Nightdye stores themes and per-activity preferences under `~/.config/nightdye` and builds the helper under `~/.cache/nightdye`. Absolute `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` values override these locations. Uninstalling leaves your designs and cache in place. A damaged settings file stays untouched until you repair or move it.
+On Windows, run `nightdye.cmd disable` if you enabled the PowerShell integration, then `npm.cmd uninstall --global codex-nightdye`.
+
+Nightdye stores themes and per-activity preferences under `~/.config/nightdye` (`%USERPROFILE%\.config\nightdye` on Windows). On macOS and Linux it builds the helper under `~/.cache/nightdye`. Absolute `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` values override these locations. Uninstalling leaves your designs and cache in place. A damaged settings file stays untouched until you repair or move it.
 
 </details>
 
 <details>
 <summary>How it works and how to test</summary>
 
-From a downloaded source archive or checkout, use `npm pack` followed by `npm install --global --prefix "$HOME/.local" ./codex-nightdye-0.4.1.tgz`.
+From a source archive or checkout, run `npm pack` and install the resulting tarball with `npm install --global --include=optional <tarball>`. For Windows development, run `npm.cmd install --include=optional` before testing.
 
 Nightdye starts Codex in a pseudoterminal. A local Node process uses xterm.js to read the screen and draw art in unoccupied cells. Activity detection depends on Codex notifications, the window title and visible status text. Nightdye opens no network listener and writes no chat transcripts. Codex continues using its own network and storage settings.
 
@@ -195,11 +218,12 @@ Nightdye starts Codex in a pseudoterminal. A local Node process uses xterm.js to
 npm test              # Renderer, gallery, Studio and themes
 npm run test:package  # Offline global install
 npm run test:pty      # Interactive fixtures and zsh integration
+npm run test:windows  # Native Windows ConPTY integration
 npm run test:codex    # Also start and exit the installed Codex CLI
 npm run bundle        # Build the npm installer and source ZIP under dist/
 ```
 
-The interactive tests use Python 3 and a C compiler. The shell tests also require zsh. Tests use temporary settings. The live smoke test sends no prompt.
+The macOS and Linux interactive tests use Python 3, a C compiler and zsh. Windows tests exercise PowerShell and ConPTY with temporary settings and a local Codex fixture. Windows CI also starts the official Codex CLI from PowerShell, opens the theme picker and exits without signing in or sending a prompt. To include this check locally, set `NIGHTDYE_TEST_CODEX_BIN` to the directory containing the Codex launcher.
 
 </details>
 
