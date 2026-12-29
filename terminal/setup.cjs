@@ -87,6 +87,7 @@ function installedBlock(original, block) {
 }
 
 function install(remove = false) {
+  if (process.platform === 'win32') return require('./powershell.cjs').install(remove);
   const original = fs.existsSync(rc) ? fs.readFileSync(rc, 'utf8') : '';
   const block = shellBlock('Nightdye', entry);
   const current = installedBlock(original, block);

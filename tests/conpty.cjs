@@ -1,0 +1,77 @@
+'use strict';
+// Run Nightdye in a real outer Windows console. A small local npm-style
+// Codex fixture checks the inner console without an account or API calls.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {setTimeout:wait} = require('node:timers/promises');
+const {Terminal} = require('../terminal/vendor/xterm-headless.js');
+const {binding, quote} = require('../terminal/windows.cjs');
+
+test('ConPTY runs a live session, routes controls, resizes, and returns the child status',
+  {skip:process.platform !== 'win32', timeout:60000}, async t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nightdye windows '));
+    const entry = path.join(home, 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
+    fs.mkdirSync(path.dirname(entry), {recursive:true});
+    fs.writeFileSync(path.join(home, 'codex.cmd'), '@exit /b 99\r\n');
+    const args = ['resume', 'moon & stars', 'C:\\folder name\\', '"two words"', ''];
+    fs.writeFileSync(entry, [
+      "const assert = require('node:assert/strict');",
+      'assert.deepEqual(process.argv.slice(2), '+JSON.stringify(args)+');',
+      'assert(process.stdin.isTTY && process.stdout.isTTY);',
+      'process.stdin.setRawMode(true);',
+      "const size = () => console.log('size_' + process.stdout.columns + '_' + process.stdout.rows);",
+      "process.stdout.on('resize', size); size();",
+      "let typed = ''; process.stdin.setEncoding('utf8');",
+      "process.stdin.on('data', data => {",
+      "  typed += data;",
+      "  if (typed.includes('!')) process.exit(typed === 'café!' ? 7 : 8);",
+      "});"
+    ].join('\n'));
+    const env = {...process.env, USERPROFILE:home, HOME:home, XDG_CONFIG_HOME:home,
+      XDG_CACHE_HOME:path.join(home, 'cache')};
+    const key = Object.keys(env).find(k => k.toUpperCase() === 'PATH');
+    env[key] = home+';'+env[key];
+    const terminal = new Terminal({cols:104, rows:32, allowProposedApi:true, logLevel:'off'});
+    const pty = binding().spawn(process.execPath,
+      [path.resolve(__dirname, '../nightdye'), '--', ...args].map(quote).join(' '),
+      {cwd:home, env, cols:104, rows:32});
+    let status;
+    pty.onExit(({exitCode}) => { status = exitCode; });
+    pty.onData(data => terminal.write(data));
+    t.after(() => {
+      if (status === undefined) pty.kill();
+      terminal.dispose();
+      fs.rmSync(home, {recursive:true, force:true, maxRetries:5});
+    });
+    async function expect(text) {
+      let lines;
+      for (let n=0; n<200; n++) {
+        const buffer = terminal.buffer.active;
+        lines = Array.from({length:terminal.rows}, (_,i) =>
+          buffer.getLine(buffer.baseY+i)?.translateToString(true)).join('\n');
+        if (lines.includes(text)) return;
+        if (status !== undefined) break;
+        await wait(50);
+      }
+      assert.fail('Expected '+text+' (exit '+status+')\n'+lines);
+    }
+    await expect('size_104_31');
+    await expect('Pinwheel Galaxy');
+    pty.write('\x07');
+    await expect('NIGHTDYE');
+    pty.write('t');
+    await expect('LIVE PREVIEW');
+    pty.write('q');
+    await expect('^G controls');
+    pty.write('\x07'+'1');
+    await expect('Moonlake   Idle');
+    terminal.resize(117,39);
+    pty.resize(117,39);
+    await expect('size_117_38');
+    pty.write('café!');
+    for (let i=0; i<100 && status===undefined; i++) await wait(50);
+    assert.equal(status,7);
+  });

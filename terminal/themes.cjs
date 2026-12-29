@@ -24,6 +24,7 @@ const themesDir = path.join(directory, 'themes');
 const activeFile = path.join(directory, 'active-theme');
 const roles = ['accent', 'foreground', 'muted', 'panel', 'added', 'removed', 'background'];
 const validName = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const reserved = name => process.platform === 'win32' && /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(name);
 const toHex = c => '#' + c.toString(16).padStart(6, '0');
 const toRGB = hex => parseInt(hex.slice(1), 16);
 const randomSeed = () => randomBytes(5).toString('hex');
@@ -71,7 +72,9 @@ function readFile(file) {
   try {
     const stat = fs.statSync(file);
     if (!stat.isFile() || stat.size > 65536) throw Error('Expected a JSON file up to 64 KiB.');
-    text = fs.readFileSync(file, 'utf8');
+    // Windows PowerShell redirects native output as UTF-16LE with a BOM.
+    const bytes = fs.readFileSync(file);
+    text = bytes.toString(bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf16le' : 'utf8').replace(/^\uFEFF/, '');
   } catch (error) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
       throw Error('Theme file not found at ' + JSON.stringify(file) + '. Check the path to the exported JSON file.');
@@ -87,9 +90,11 @@ function readFile(file) {
   return validate(theme);
 }
 
-function filename(name) {
+// Check the stored name separately so a Unix export can still be renamed on import.
+function filename(name, folder = themesDir) {
   checkName(name);
-  return path.join(themesDir, name + '.json');
+  if (reserved(name)) throw Error('Theme name "' + name + '" is reserved on Windows. Choose a different name.');
+  return path.join(folder, name + '.json');
 }
 
 function load(name) {
@@ -111,7 +116,7 @@ function names() {
     catch (e) { if (folder === themesDir && e.code !== 'ENOENT') throw e; }
   }
   const user = [...files].filter(file => file.endsWith('.json')).map(file => file.slice(0, -5))
-    .filter(name => validName.test(name) && name !== 'default' && !builtins.includes(name));
+    .filter(name => validName.test(name) && !reserved(name) && name !== 'default' && !builtins.includes(name));
   return [...builtins, ...user.sort()];
 }
 
@@ -223,7 +228,7 @@ function readProfile(file) {
 
 class Preferences {
   constructor(theme) {
-    this.file = theme ? path.join(directory, 'profiles', checkName(theme) + '.json') : path.join(directory, 'preferences.json');
+    this.file = theme ? filename(theme, path.join(directory, 'profiles')) : path.join(directory, 'preferences.json');
     try { this.saved = readProfile(this.file); }
     catch { this.saved = {}; this.error = true; }
   }

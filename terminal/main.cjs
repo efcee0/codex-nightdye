@@ -5,7 +5,7 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {stdin,stdout}=process;
 function fail(msg){console.error('Nightdye: '+msg);process.exit(1);}
-let launch, helper;
+let launch, startSession;
 try{launch=require('./cli.cjs').parse(process.argv.slice(2));}
 catch(e){fail(e.message);}
 if(!launch)return;
@@ -22,9 +22,27 @@ function hasCodex(){
     }catch{return false;}
   });
 }
-if(live&&!hasCodex())fail('Could not find codex on PATH.');
+// Present the POSIX relay and Windows ConPTY through the same PTY interface.
+function prepareUnix(){
+  if(!hasCodex())throw Error('Could not find codex on PATH.');
+  const helper=require('./setup.cjs').ensurePty();
+  return (args,{env})=>{
+    const proc=spawn(helper,['codex',...args],{stdio:['pipe','pipe','inherit',1],env});
+    proc.on('error',e=>finish(1,e.message));
+    proc.stdin.on('error',e=>{if(e.code!=='EPIPE')finish(1,e.message);});
+    return {
+      write(data){if(proc.stdin.writable)proc.stdin.write(data);},
+      pause:()=>proc.stdout.pause(),
+      resume:()=>proc.stdout.resume(),
+      resize:()=>proc.kill('SIGWINCH'),
+      kill:()=>proc.kill('SIGHUP'),
+      onData:fn=>proc.stdout.on('data',fn),
+      onExit:fn=>proc.on('close',(code,signal)=>fn({exitCode:code??(signal?1:0)}))
+    };
+  };
+}
 if(live){
-  try{helper=require('./setup.cjs').ensurePty();}
+  try{startSession=process.platform==='win32'?require('./windows.cjs').prepare():prepareUnix();}
   catch(e){fail(e.message);}
 }
 const {Terminal}=require('./vendor/xterm-headless.js');
@@ -68,7 +86,7 @@ const restore=CSI+'0m'+safeModes+CSI+'?1004l'+CSI+'?2004l'+CSI+'?1l'+CSI+'?7h'+C
 function clean(){
   if(stopped)return;
   stopped=true;
-  if(child && child.exitCode===null)child.kill('SIGHUP');
+  if(child && exitStatus===undefined)try{child.kill();}catch{}
   if(stdin.isTTY)stdin.setRawMode(!!wasRaw);
   try{fs.writeSync(1,restore);}catch{}
 }
@@ -84,7 +102,7 @@ stdin.setRawMode(true);
 stdin.resume();
 stdout.write(CSI+'?1049h'+CSI+'?7l'+CSI+'?25l'+CSI+'?2004h'+CSI+'?1004h'+CSI+'2J');
 stdout.on('drain',()=>{blocked=false;draw();});
-function send(b){if(child?.stdin.writable)child.stdin.write(b);}
+function send(b){if(exitStatus===undefined)child?.write(b);}
 term.onData(send);
 for(const [id,color] of [[10,'eaea/eeee/f8f8'],[11,'0707/0b0b/1717'],[12,'eaea/eeee/f8f8']]){
   term.parser.registerOscHandler(id,data=>{
@@ -541,21 +559,21 @@ stdout.on('resize',()=>{
   term.resize(Math.max(1,stdout.columns),Math.max(1,stdout.rows-1));
   screen.resize();
   if(o.preview && o.sample)showSample();
-  child?.kill('SIGWINCH');
+  if(exitStatus===undefined)child?.resize(term.cols,term.rows);
   draw();
 });
 if(live){
-  child=spawn(helper,['codex',...args],{
-    stdio:['pipe','pipe','inherit',1],
-    env:{...process.env,TERM:'xterm-256color',COLORTERM:'truecolor',TERM_PROGRAM:'Nightdye'}
-  });
-  child.on('error',e=>finish(1,e.message));
-  child.stdin.on('error',e=>{if(e.code!=='EPIPE')finish(1,e.message);});
-  child.stdout.on('data',buf=>{
+  try{
+    child=startSession(args,{
+      cols:term.cols,rows:term.rows,cwd:process.cwd(),
+      env:{...process.env,TERM:'xterm-256color',COLORTERM:'truecolor',TERM_PROGRAM:'Nightdye'}
+    });
+  }catch(e){finish(1,'Could not start Codex: '+e.message);}
+  child.onData(buf=>{
     pending++;
-    if(pending>20)child.stdout.pause();
+    if(pending>20)child.pause();
     term.write(buf,()=>{
-      if(--pending<5)child.stdout.resume();
+      if(--pending<5 && exitStatus===undefined)child.resume();
       dirty=true;
       redraw();
       if(pending===0 && exitStatus!==undefined)done();
@@ -566,9 +584,9 @@ if(live){
     for(let i=0;i<term.rows;i++)lines.push(buf.getLine(buf.baseY+i)?.translateToString(true)||'');
     const msg=lines.filter(l=>l.trim()).slice(-6);
     const resume=msg.find(l=>/codex resume [\w-]+/.test(l));
-    finish(exitStatus,exitStatus?msg.join('\n'):resume||'');
+    finish(exitStatus,exitStatus?msg.join('\n')||'Codex exited with status '+exitStatus+'.':resume||'');
   }
-  child.on('close',(code,signal)=>{exitStatus=code??(signal?1:0);if(!pending)done();});
+  child.onExit(({exitCode})=>{exitStatus=exitCode??1;if(!pending)done();});
 }
 if(o.sample)showSample();
 else draw();

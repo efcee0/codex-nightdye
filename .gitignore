@@ -10,5 +10,5 @@ node_modules/
 .env
 .env.*
 __pycache__/
-# This CLI has no npm dependencies.
+# The Windows-only optional packages are pinned in package.json.
 /package-lock.json

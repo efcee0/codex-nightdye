@@ -35,7 +35,7 @@ const custom = {
 
 function cli(args, failure) {
   const result = spawnSync(process.execPath, [launcher, ...args], {
-    cwd:home, encoding:'utf8', timeout:5000, env:{HOME:home, XDG_CONFIG_HOME:config, PATH:home}
+    cwd:home, encoding:'utf8', timeout:5000, env:{HOME:home, USERPROFILE:home, XDG_CONFIG_HOME:config, PATH:home}
   });
   if (result.error) throw result.error;
   assert.equal(result.status, failure ? 1 : 0, args.join(' ') + '\n' + result.stderr);
@@ -180,6 +180,32 @@ test('exported JSON can be imported with its original name or a new name', () =>
   cli(['import', file]);
   assert.deepEqual(exported('shared'), shared);
   assert.equal(themes.active(), 'default');
+});
+
+test('import accepts PowerShell exports with a UTF-8 or UTF-16LE byte order mark', () => {
+  for (const encoding of ['utf8', 'utf16le']) {
+    const shared = {...custom, name:encoding, seed:'northern lights 🌌'};
+    fs.writeFileSync(file, '\uFEFF' + JSON.stringify(shared) + '\r\n', encoding);
+    cli(['import', file]);
+    assert.deepEqual(exported(encoding), shared);
+  }
+});
+
+test('Windows device names cannot be stored on Windows, but exports can be renamed', () => {
+  const names = ['con', 'prn', 'aux', 'nul', 'com1', 'com9', 'lpt1', 'lpt9'];
+  for (const name of names) {
+    if (process.platform === 'win32') {
+      assert.throws(() => themes.save({...custom, name}), /reserved on Windows/);
+      assert.throws(() => themes.load(name), /reserved on Windows/);
+      assert.throws(() => new Preferences(name), /reserved on Windows/);
+    } else {
+      themes.save({...custom, name});
+      assert.equal(themes.load(name).name, name);
+    }
+  }
+  fs.writeFileSync(file, JSON.stringify({...custom, name:'aux'}));
+  cli(['import', file, 'aux-light']);
+  assert.deepEqual(exported('aux-light'), {...custom, name:'aux-light'});
 });
 
 test('use selects a theme and a launch override lasts for one session', () => {

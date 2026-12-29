@@ -4,6 +4,8 @@ const {slugs, names, keys, starters, gallery} = require('./art.cjs');
 const themes = require('./themes.cjs');
 const {version} = require('../package.json');
 const defaultScene = 'pinwheel';
+const windows = process.platform === 'win32';
+const shell = windows ? 'PowerShell' : 'zsh';
 
 const usage = `Nightdye ${version}  ·  Animated backgrounds and UI colours for Codex CLI
 
@@ -23,7 +25,7 @@ Press Ctrl-G in Codex. Use ↑↓ to move, Enter to choose and Esc to go back.
   nightdye use NAME                  Select a theme, or use default to reset
   nightdye export NAME               Write a JSON theme to stdout
   nightdye import FILE [NEW_NAME]    Validate and install a JSON theme
-  nightdye enable | disable          Add or remove automatic startup in zsh
+  nightdye enable | disable          Add or remove automatic startup in ${shell}
   nightdye help COMMAND              Show keys, options and examples
 
 Use --scene for one background, --space or --cycle to rotate space or all scenes.
@@ -89,11 +91,11 @@ if the original already exists. Use nightdye use NAME to select it.
   nightdye import lagoon.json coastal`,
   enable:`nightdye enable
 
-Add Nightdye to your zsh startup file. Open a new tab and run codex.
-Press Ctrl-G for controls. Run command codex to skip Nightdye once.`,
+Add Nightdye to your ${shell} startup file. Open a new tab and run codex.
+Press Ctrl-G for controls. Run ${windows ? 'codex.cmd or codex.exe' : 'command codex'} to skip Nightdye once.`,
   disable:`nightdye disable
 
-Remove Nightdye from your zsh startup file, then open a new terminal tab.
+Remove Nightdye from your ${shell} startup file, then open a new terminal tab.
 Your themes and settings are preserved.`
 };
 
